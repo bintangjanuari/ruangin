@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Ruangin — 2D Floor Plan to 3D Walkthrough",
+  title: "ruangin | Ubah Denah 2D Jadi Ruang 3D Interaktif",
   description:
     "Ubah gambar denah bangunan 2D menjadi ruang 3D interaktif yang bisa dijelajahi langsung di browser.",
 };
@@ -13,11 +20,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className="min-h-screen bg-[#F8FAFC] text-[#1E293B] antialiased">
+    <html lang="id" className={inter.variable}>
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased flex flex-col">
         {children}
       </body>
     </html>
   );
 }
-
