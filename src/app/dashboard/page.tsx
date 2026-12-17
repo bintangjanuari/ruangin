@@ -4,6 +4,7 @@ import {
   type DashboardProjectItem,
 } from "@/components/dashboard/DashboardWorkspace";
 import { DEMO_FLOOR_PLANS } from "@/lib/demo/floor-plans";
+import { DEMO_THUMBNAILS } from "@/lib/demo/thumbnails";
 import { createClient } from "@/lib/supabase/server";
 import { listUserProjects } from "@/services/project-service";
 
@@ -11,12 +12,6 @@ export const metadata: Metadata = {
   title: "Proyek Denah Saya | ruangin",
   description:
     "Kelola proyek denah 2D, buka editor kanvas, dan bagikan tur 3D ke klien.",
-};
-
-const DEMO_THUMBNAILS: Record<string, string> = {
-  "demo-studio-apartment": "/images/demo/plan-apartemen-studio.jpg",
-  "demo-rumah-2-kamar": "/images/demo/plan-rumah-45.jpg",
-  "demo-kafe-minimalis": "/images/demo/plan-kafe-kemang.jpg",
 };
 
 function formatInitials(email: string): string {
@@ -90,4 +85,3 @@ export default async function DashboardPage() {
     />
   );
 }
-
