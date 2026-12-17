@@ -9,19 +9,29 @@ export interface NavItem {
 
 export interface SiteHeaderProps {
   brandHref?: string;
+  brandSuffix?: ReactNode;
+  bordered?: boolean;
   navLinks?: readonly NavItem[];
   actions?: ReactNode;
 }
 
 export function SiteHeader({
   brandHref = "/",
+  brandSuffix,
+  bordered = false,
   navLinks = [],
   actions,
 }: SiteHeaderProps) {
   return (
-    <header className="w-full bg-canvas">
+    <header
+      className={`w-full bg-canvas ${bordered ? "border-b border-hairline-soft" : ""
+        }`.trim()}
+    >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-12 h-16 flex items-center justify-between gap-6">
-        <BrandLogo href={brandHref} tone="dark" size="md" />
+        <div className="flex items-center gap-4 min-w-0">
+          <BrandLogo href={brandHref} tone="dark" size="md" />
+          {brandSuffix}
+        </div>
 
         {navLinks.length > 0 ? (
           <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-8">
