@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_GEOMETRY } from "../types/geometry.ts";
 import type {
@@ -127,5 +128,56 @@ export async function deleteProject(
   if (!data) {
     throw new ServiceError(404, "Proyek tidak ditemukan.");
   }
+}
+
+export async function setProjectShareStatus(
+  supabase: SupabaseClient,
+  projectId: string,
+  userId: string,
+  isPublic: boolean
+): Promise<{ is_public: boolean; share_token: string | null }> {
+  const existing = await getProjectById(supabase, projectId, userId);
+  const shareToken =
+    isPublic && !existing.share_token
+      ? randomBytes(16).toString("base64url")
+      : existing.share_token;
+
+  const { data, error } = await supabase
+    .from("projects")
+    .update({ is_public: isPublic, share_token: shareToken })
+    .eq("id", projectId)
+    .eq("user_id", userId)
+    .select("is_public, share_token")
+    .single();
+
+  if (error || !data) {
+    throw new ServiceError(500, "Gagal memperbarui status berbagi proyek.");
+  }
+
+  return data as { is_public: boolean; share_token: string | null };
+}
+
+export async function getPublicProjectByToken(
+  supabase: SupabaseClient,
+  token: string
+): Promise<Pick<ProjectRecord, "id" | "title" | "geometry_json" | "share_token" | "updated_at">> {
+  const { data, error } = await supabase
+    .from("projects")
+    .select("id, title, geometry_json, share_token, updated_at")
+    .eq("share_token", token)
+    .eq("is_public", true)
+    .maybeSingle();
+
+  if (error) {
+    throw new ServiceError(500, "Gagal memuat proyek publik.");
+  }
+  if (!data) {
+    throw new ServiceError(404, "Link proyek tidak ditemukan atau tidak bersifat publik.");
+  }
+
+  return data as Pick<
+    ProjectRecord,
+    "id" | "title" | "geometry_json" | "share_token" | "updated_at"
+  >;
 }
 
