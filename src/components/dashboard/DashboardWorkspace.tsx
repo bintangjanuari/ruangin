@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { NewProjectModal } from "@/components/dashboard/NewProjectModal";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Badge } from "@/components/ui/Badge";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -41,6 +42,69 @@ export function DashboardWorkspace({
   const [items, setItems] = useState<DashboardProjectItem[]>(initialItems);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  async function handleCreateProject({
+    title,
+    file,
+  }: {
+    title: string;
+    file: File | null;
+  }) {
+    setCreateError(null);
+    if (isDemoMode) {
+      setIsNewModalOpen(false);
+      router.push("/editor/new");
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const createRes = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+
+      const createData = (await createRes.json()) as {
+        project?: { id: string };
+        error?: string;
+      };
+
+      if (!createRes.ok || !createData.project) {
+        throw new Error(createData.error ?? "Gagal membuat proyek baru.");
+      }
+
+      const projectId = createData.project.id;
+
+      if (file) {
+        const formData = new FormData();
+        formData.append("image", file);
+        const uploadRes = await fetch(`/api/projects/${projectId}/upload`, {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!uploadRes.ok) {
+          const uploadData = (await uploadRes.json()) as { error?: string };
+          throw new Error(
+            uploadData.error ?? "Proyek dibuat, namun unggah denah gagal."
+          );
+        }
+      }
+
+      setIsNewModalOpen(false);
+      router.push(`/editor/${projectId}`);
+    } catch (err) {
+      setCreateError(
+        err instanceof Error ? err.message : "Gagal membuat proyek baru."
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  }
 
   async function handleLogout() {
     setErrorMessage(null);
@@ -128,10 +192,10 @@ export function DashboardWorkspace({
             eyebrow="WORKSPACE PROYEK"
             title="Proyek Denah Saya"
           />
-          <ButtonLink href="/editor/new" variant="primary">
+          <Button variant="primary" onClick={() => setIsNewModalOpen(true)}>
             <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
             <span>Proyek Baru</span>
-          </ButtonLink>
+          </Button>
         </div>
 
         {errorMessage ? (
@@ -163,10 +227,10 @@ export function DashboardWorkspace({
             title="Belum ada proyek denah"
             description="Buat proyek pertama Anda dengan mengunggah gambar denah 2D dan ubah menjadi ruang 3D."
             action={
-              <ButtonLink href="/editor/new" variant="primary">
+              <Button variant="primary" onClick={() => setIsNewModalOpen(true)}>
                 <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
                 <span>Proyek Baru</span>
-              </ButtonLink>
+              </Button>
             }
           />
         ) : (
@@ -191,6 +255,17 @@ export function DashboardWorkspace({
           </section>
         )}
       </main>
+
+      <NewProjectModal
+        open={isNewModalOpen}
+        onClose={() => {
+          setCreateError(null);
+          setIsNewModalOpen(false);
+        }}
+        onSubmit={handleCreateProject}
+        isSubmitting={isCreating}
+        error={createError}
+      />
     </div>
   );
 }
