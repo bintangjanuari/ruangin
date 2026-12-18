@@ -4,8 +4,7 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ShareProjectModal } from "@/components/walkthrough/ShareProjectModal";
-import { WalkthroughCanvas3D } from "@/components/walkthrough/WalkthroughCanvas3D";
-import { WalkthroughHud } from "@/components/walkthrough/WalkthroughHud";
+import { WalkthroughViewport } from "@/components/walkthrough/WalkthroughViewport";
 import type { FloorPlanGeometry } from "@/types/geometry";
 
 export interface WalkthroughWorkspaceProps {
@@ -85,9 +84,7 @@ export function WalkthroughWorkspace({
     <main className="relative w-full min-h-screen bg-scrim text-on-primary overflow-hidden">
       <h1 className="sr-only">Walkthrough 3D: {projectTitle}</h1>
 
-      <WalkthroughCanvas3D geometry={geometry} />
-
-      <WalkthroughHud
+      <WalkthroughViewport
         projectTitle={projectTitle}
         geometry={geometry}
         backHref={editorHref}

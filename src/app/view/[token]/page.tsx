@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { WalkthroughCanvas3D } from "@/components/walkthrough/WalkthroughCanvas3D";
-import { WalkthroughHud } from "@/components/walkthrough/WalkthroughHud";
+import { WalkthroughViewport } from "@/components/walkthrough/WalkthroughViewport";
 import { DEMO_FLOOR_PLANS } from "@/lib/demo/floor-plans";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProjectByToken } from "@/services/project-service";
@@ -45,8 +44,7 @@ export default async function PublicViewPage({ params }: PublicViewPageProps) {
   return (
     <main className="relative w-full min-h-screen bg-scrim text-on-primary overflow-hidden">
       <h1 className="sr-only">Tur 3D Klien: {title}</h1>
-      <WalkthroughCanvas3D geometry={geometry} />
-      <WalkthroughHud projectTitle={title} geometry={geometry} />
+      <WalkthroughViewport projectTitle={title} geometry={geometry} />
     </main>
   );
 }

@@ -2,12 +2,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, Keyboard } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { Minimap2D } from "@/components/walkthrough/Minimap2D";
+import { Minimap2D, type CameraPose } from "@/components/walkthrough/Minimap2D";
 import type { FloorPlanGeometry } from "@/types/geometry";
 
 export interface WalkthroughHudProps {
   projectTitle: string;
   geometry: FloorPlanGeometry;
+  cameraPose?: CameraPose | null;
   backHref?: string;
   backLabel?: string;
   topRightAction?: ReactNode;
@@ -16,6 +17,7 @@ export interface WalkthroughHudProps {
 export function WalkthroughHud({
   projectTitle,
   geometry,
+  cameraPose = null,
   backHref,
   backLabel = "Kembali ke Editor 2D",
   topRightAction,
@@ -51,17 +53,16 @@ export function WalkthroughHud({
         </div>
       ) : null}
 
-      <div className="hidden sm:flex absolute bottom-6 left-6 z-20 bg-scrim/80 text-on-primary border border-on-primary/20 rounded-full px-4 py-2 items-center gap-2">
+      <div className="hidden sm:flex absolute bottom-6 left-6 z-20 bg-scrim/80 text-on-primary border border-on-primary/20 rounded-full px-4 py-2 items-center gap-2 pointer-events-none">
         <Keyboard className="w-4 h-4 text-on-primary" aria-hidden="true" />
         <span className="text-[13px] leading-[1.3] text-on-primary">
-          Drag untuk putar • Scroll untuk zoom • Klik kanan untuk geser
+          Klik layar untuk lihat sekeliling • WASD / Panah untuk jalan • Esc untuk lepas
         </span>
       </div>
 
-      <div className="hidden sm:block absolute bottom-6 right-6 z-20">
-        <Minimap2D geometry={geometry} />
+      <div className="hidden sm:block absolute bottom-6 right-6 z-20 pointer-events-none">
+        <Minimap2D geometry={geometry} cameraPose={cameraPose} />
       </div>
     </>
   );
 }
-

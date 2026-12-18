@@ -5,6 +5,7 @@ import {
   PanelTop,
   Redo2,
   Ruler,
+  Trash2,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -30,8 +31,10 @@ export interface EditorToolbarProps {
   onSelectTool: (tool: EditorTool) => void;
   onUndo: () => void;
   onRedo: () => void;
+  onDelete?: () => void;
   canUndo: boolean;
   canRedo: boolean;
+  canDelete?: boolean;
 }
 
 export function EditorToolbar({
@@ -39,8 +42,10 @@ export function EditorToolbar({
   onSelectTool,
   onUndo,
   onRedo,
+  onDelete,
   canUndo,
   canRedo,
+  canDelete = false,
 }: EditorToolbarProps) {
   return (
     <div
@@ -90,6 +95,18 @@ export function EditorToolbar({
       >
         <Redo2 className="w-[18px] h-[18px]" aria-hidden="true" />
       </button>
+
+      {onDelete ? (
+        <button
+          type="button"
+          aria-label="Hapus dinding terpilih"
+          disabled={!canDelete}
+          onClick={onDelete}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full text-red-700 hover:bg-red-50 disabled:opacity-40 shrink-0"
+        >
+          <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }

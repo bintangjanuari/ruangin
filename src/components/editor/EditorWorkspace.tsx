@@ -1,19 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Wand2 } from "lucide-react";
-import {
-  EditorToolbar,
-  type EditorTool,
-} from "@/components/editor/EditorToolbar";
-import { FloorPlanCanvasPreview } from "@/components/editor/FloorPlanCanvasPreview";
+import { EditorToolbar } from "@/components/editor/EditorToolbar";
 import { FloorPlanPropertiesPanel } from "@/components/editor/FloorPlanPropertiesPanel";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ModeToggle, type ModeOption } from "@/components/ui/ModeToggle";
 import { StatusBanner } from "@/components/ui/StatusBanner";
+import { useFloorPlanStore } from "@/store/floor-plan-store";
 import type { FloorPlanGeometry } from "@/types/geometry";
+
+const FloorPlanKonvaCanvas = dynamic(
+  () =>
+    import("@/components/editor/FloorPlanKonvaCanvas").then(
+      (mod) => mod.FloorPlanKonvaCanvas
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full max-w-[780px] aspect-video bg-canvas border border-hairline-soft rounded-md animate-pulse" />
+    ),
+  }
+);
 
 export interface EditorWorkspaceProps {
   projectId: string;
@@ -35,10 +46,7 @@ export function EditorWorkspace({
   shareHref,
 }: EditorWorkspaceProps) {
   const [title, setTitle] = useState(initialTitle);
-  const [activeTool, setActiveTool] = useState<EditorTool>("select");
   const [opacity, setOpacity] = useState(45);
-  const [history, setHistory] = useState<FloorPlanGeometry[]>([initialGeometry]);
-  const [historyIndex, setHistoryIndex] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -46,7 +54,43 @@ export function EditorWorkspace({
     message: string;
   } | null>(null);
 
-  const geometry = history[historyIndex];
+  const {
+    activeTool,
+    selectedWallId,
+    history,
+    historyIndex,
+    initGeometry,
+    setActiveTool,
+    selectWall,
+    commitGeometry,
+    addWall,
+    moveWallEndpoint,
+    deleteSelectedWall,
+    addOpening,
+    setPixelsPerMeter,
+    setWallHeight,
+    undo,
+    redo,
+  } = useFloorPlanStore();
+
+  useEffect(() => {
+    initGeometry(initialGeometry);
+  }, [initialGeometry, initGeometry]);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedWallId) {
+        e.preventDefault();
+        deleteSelectedWall();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedWallId, deleteSelectedWall]);
+
+  const geometry = history[historyIndex] ?? initialGeometry;
   const doorCount = geometry.openings.filter((o) => o.type === "door").length;
   const windowCount = geometry.openings.filter(
     (o) => o.type === "window"
@@ -57,9 +101,27 @@ export function EditorWorkspace({
     { id: "3d", label: "3D Jalan-Jalan", href: walkthroughHref },
   ];
 
-  function commitGeometry(next: FloorPlanGeometry) {
-    setHistory((prev) => [...prev.slice(0, historyIndex + 1), next]);
-    setHistoryIndex((prev) => prev + 1);
+  function handleCalibrateScale(pixelLength: number) {
+    const input = window.prompt(
+      "Masukkan panjang garis acuan dalam meter (misal: 3.0):",
+      "3.0"
+    );
+    if (!input) return;
+    const meters = Number(input);
+    if (Number.isNaN(meters) || meters <= 0) {
+      setFeedback({
+        tone: "error",
+        message: "Panjang meter harus lebih besar dari 0.",
+      });
+      return;
+    }
+    const nextRatio = Math.max(10, Math.round(pixelLength / meters));
+    setPixelsPerMeter(nextRatio);
+    setActiveTool("select");
+    setFeedback({
+      tone: "success",
+      message: `Skala dikalibrasi: ${nextRatio} px = 1.0 m.`,
+    });
   }
 
   async function handleSave() {
@@ -67,7 +129,7 @@ export function EditorWorkspace({
     if (isDemoMode) {
       setFeedback({
         tone: "success",
-        message: "Mode Demo aktif: perubahan tersimpan sementara di sesi ini.",
+        message: "Mode Demo aktif: perubahan tersimpan di sesi ini.",
       });
       return;
     }
@@ -140,8 +202,7 @@ export function EditorWorkspace({
     } catch (err) {
       setFeedback({
         tone: "error",
-        message:
-          err instanceof Error ? err.message : "Deteksi dinding gagal.",
+        message: err instanceof Error ? err.message : "Deteksi dinding gagal.",
       });
     } finally {
       setIsDetecting(false);
@@ -212,22 +273,29 @@ export function EditorWorkspace({
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
         <main className="lg:col-span-9 relative bg-canvas-warm bg-[linear-gradient(to_right,#e2e2e2_1px,transparent_1px),linear-gradient(to_bottom,#e2e2e2_1px,transparent_1px)] bg-[size:32px_32px] flex items-center justify-center p-4 sm:p-8 pb-24 overflow-hidden">
-          <FloorPlanCanvasPreview
+          <FloorPlanKonvaCanvas
             geometry={geometry}
+            activeTool={activeTool}
+            selectedWallId={selectedWallId}
             underlayUrl={underlayUrl}
             opacity={opacity}
+            onSelectWall={selectWall}
+            onAddWall={addWall}
+            onMoveEndpoint={moveWallEndpoint}
+            onAddOpening={addOpening}
+            onCalibrateScale={handleCalibrateScale}
           />
 
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 max-w-full px-4 flex justify-center">
             <EditorToolbar
               activeTool={activeTool}
               onSelectTool={setActiveTool}
-              onUndo={() => setHistoryIndex((i) => Math.max(0, i - 1))}
-              onRedo={() =>
-                setHistoryIndex((i) => Math.min(history.length - 1, i + 1))
-              }
+              onUndo={undo}
+              onRedo={redo}
+              onDelete={deleteSelectedWall}
               canUndo={historyIndex > 0}
               canRedo={historyIndex < history.length - 1}
+              canDelete={selectedWallId !== null}
             />
           </div>
         </main>
@@ -240,12 +308,8 @@ export function EditorWorkspace({
           doorCount={doorCount}
           windowCount={windowCount}
           isDetecting={isDetecting}
-          onPixelsPerMeterChange={(pixelsPerMeter) =>
-            commitGeometry({ ...geometry, scale: { pixelsPerMeter } })
-          }
-          onWallHeightChange={(wallHeight) =>
-            commitGeometry({ ...geometry, wallHeight })
-          }
+          onPixelsPerMeterChange={setPixelsPerMeter}
+          onWallHeightChange={setWallHeight}
           onOpacityChange={setOpacity}
           onRedetect={handleAutoDetect}
         />
@@ -253,4 +317,3 @@ export function EditorWorkspace({
     </div>
   );
 }
-
